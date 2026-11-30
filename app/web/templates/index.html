@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telegram AI Auto Chat Assistant</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Telegram Personal Chat Assistant</h1>
+        <p class="subtitle">Random 300+ templates (no AI key needed) or Gemini / OpenAI personal account messaging</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnStartStop" class="btn btn-primary" type="button">Start Assistant</button>
+        <button id="btnSendNow" class="btn btn-secondary" type="button">Send 1 Now</button>
+        <button id="btnPreview" class="btn btn-outline" type="button">Preview</button>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="alert hidden" role="alert"></div>
+
+    <!-- Status Overview Cards -->
+    <section class="status-grid">
+      <div class="card stat-card">
+        <div class="stat-label">Telegram Account</div>
+        <div class="stat-value" id="tgStatusBadge">Checking...</div>
+        <div class="stat-meta" id="tgAccountLabel">—</div>
+        <button id="btnOpenLogin" class="btn btn-small btn-outline hidden" type="button">Login Personal Account</button>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Assistant State</div>
+        <div class="stat-value" id="assistantStateBadge">Stopped</div>
+        <div class="stat-meta" id="nextSendMeta">Next send: —</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Authorized Group</div>
+        <div class="stat-value small-value" id="selectedGroupDisplay">Not Selected</div>
+        <div class="stat-meta" id="groupAuthMeta">Authorization required before sending</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="stat-label">Daily Quota &amp; Engines</div>
+        <div class="stat-value" id="dailyQuotaDisplay">0 / 60</div>
+        <div class="stat-meta" id="aiStatusMeta">Templates: 0 · Gemini/OpenAI: checking...</div>
+      </div>
+    </section>
+
+    <!-- Telegram Auth Card (shown when not logged in) -->
+    <section id="loginCard" class="card hidden">
+      <div class="card-header">
+        <h2>Connect Personal Telegram Account</h2>
+        <span class="badge badge-warn">Session stored locally only</span>
+      </div>
+      <p class="help-text">Sign in with your personal phone number (never a bot token). You can also run <code>python scripts/telegram_login.py</code> in your terminal.</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="authPhone">Phone Number (international format)</label>
+          <input id="authPhone" type="text" placeholder="+998901234567">
+        </div>
+        <div class="form-group align-end">
+          <button id="btnSendCode" class="btn btn-secondary" type="button">Send Verification Code</button>
+        </div>
+      </div>
+      <div id="verifyCodeRow" class="form-row hidden">
+        <div class="form-group">
+          <label for="authCode">Telegram Verification Code</label>
+          <input id="authCode" type="text" placeholder="12345">
+        </div>
+        <div class="form-group">
+          <label for="authPassword">2FA Password (if enabled)</label>
+          <input id="authPassword" type="password" placeholder="Optional">
+        </div>
+        <div class="form-group align-end">
+          <button id="btnVerifyCode" class="btn btn-primary" type="button">Verify &amp; Connect</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- Left Column: Group, Settings & Templates -->
+      <div class="left-col">
+        <section class="card">
+          <div class="card-header">
+            <h2>Target Telegram Group</h2>
+            <button id="btnRefreshGroups" class="btn btn-small btn-outline" type="button">Refresh Groups</button>
+          </div>
+          <div class="form-group">
+            <label for="groupSelect">Select Group / Supergroup</label>
+            <select id="groupSelect">
+              <option value="">-- Connect Telegram &amp; load groups --</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button id="btnSaveGroup" class="btn btn-primary" type="button">Authorize &amp; Select Group</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Assistant Settings</h2>
+          </div>
+          <form id="settingsForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="messageMode">Message Source Mode</label>
+                <select id="messageMode">
+                  <option value="templates">Random Templates (300+ samples, no AI needed)</option>
+                  <option value="ai">AI Generated (Gemini / OpenAI)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="aiProvider">AI Provider (for AI Mode &amp; Auto-Reply)</label>
+                <select id="aiProvider">
+                  <option value="gemini">Google Gemini</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="intervalMinutes">Message Interval (minutes)</label>
+                <input id="intervalMinutes" type="number" min="1" max="1440" value="5" required>
+              </div>
+              <div class="form-group">
+                <label for="messagesPerInterval">Messages per Interval</label>
+                <select id="messagesPerInterval">
+                  <option value="1">1 message</option>
+                  <option value="2">2 messages</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="languageSelect">Primary Language</label>
+                <select id="languageSelect">
+                  <option value="uz">Uzbek (O'zbekcha)</option>
+                  <option value="ru">Russian (Русский)</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="maxDailyMessages">Max Daily Messages</label>
+                <input id="maxDailyMessages" type="number" min="1" max="500" value="60" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="checkbox-label">
+                  <input id="autoReplyEnabled" type="checkbox" checked>
+                  <span>Enable AI Auto-Replies (requires Gemini/OpenAI key)</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="replyCooldown">Reply Cooldown (seconds)</label>
+                <input id="replyCooldown" type="number" min="10" max="3600" value="45" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="aiPersonality">AI Personality</label>
+                <button id="btnResetPersonality" class="btn-link" type="button">Reset default</button>
+              </div>
+              <textarea id="aiPersonality" rows="3" required></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Save Settings</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Sample Templates Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2>Sample Messages Pool (Namuna)</h2>
+            <span id="templateCountBadge" class="badge badge-info">0 saved</span>
+          </div>
+          <p class="help-text">Paste up to 300+ messages (1 message per line) or upload a <code>.txt</code> file. In <strong>Random Templates</strong> mode, messages are picked randomly without repeating recent ones.</p>
+          <div class="form-group">
+            <label for="templatesFile">Import from .txt file (optional)</label>
+            <input id="templatesFile" type="file" accept=".txt">
+          </div>
+          <div class="form-group">
+            <label for="templatesTextarea">Paste Sample Messages (1 per line)</label>
+            <textarea id="templatesTextarea" rows="6" placeholder="Assalomu alaykum, hammaga! Ishlar yaxshimi?&#10;Nima gaplar, bugun kayfiyatlar qanday?&#10;Guruh jimib ketibdi-ku 😄"></textarea>
+          </div>
+          <div class="form-actions">
+            <button id="btnAddTemplates" class="btn btn-primary" type="button">Add Templates</button>
+            <button id="btnReplaceTemplates" class="btn btn-secondary" type="button">Replace All</button>
+            <button id="btnClearTemplates" class="btn btn-danger-outline" type="button">Clear All</button>
+          </div>
+          <div id="templatesList" class="templates-list"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Preview & Message History -->
+      <div class="right-col">
+        <section id="previewCard" class="card hidden">
+          <div class="card-header">
+            <h2>Message Preview</h2>
+            <span class="badge badge-info" id="previewModeBadge">Not sent</span>
+          </div>
+          <p id="previewText" class="preview-box"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Recent Sent Messages</h2>
+          </div>
+          <div id="recentGeneratedList" class="recent-list">
+            <p class="muted">No messages sent yet.</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Message History</h2>
+            <div class="header-mini-actions">
+              <button id="btnRefreshHistory" class="btn btn-small btn-outline" type="button">Refresh</button>
+              <button id="btnClearHistory" class="btn btn-small btn-danger-outline" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Lang</th>
+                  <th>Message</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr>
+                  <td colspan="5" class="muted center">Loading history...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Telegram session files (CRITICAL: never commit!)
+sessions/
+*.session
+*.session-journal
+
+# Local SQLite databases & logs
+data/
+logs/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
