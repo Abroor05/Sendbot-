@@ -16,6 +16,7 @@ from app.config import Settings, get_settings
 from app.database import Database
 from app.logging_config import setup_logging
 from app.services.ai_service import AIService
+from app.services.control_bot_service import ControlBotService
 from app.services.scheduler_service import AssistantScheduler
 from app.services.telegram_service import TelegramService
 from app.web.routes import router as web_router
@@ -45,20 +46,37 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             api_id=app_settings.telegram_api_id,
             api_hash=app_settings.telegram_api_hash,
             session_prefix=app_settings.session_file_prefix,
+            session_string=app_settings.telegram_session_string,
         )
         scheduler = AssistantScheduler(db=db, ai=ai, telegram=telegram)
         telegram.set_incoming_callback(scheduler.handle_incoming_message)
+        control_bot = ControlBotService(
+            api_id=app_settings.telegram_api_id,
+            api_hash=app_settings.telegram_api_hash,
+            bot_token=app_settings.telegram_bot_token,
+            admin_user_id=app_settings.bot_admin_user_id,
+            db=db,
+            ai=ai,
+            telegram=telegram,
+            scheduler=scheduler,
+        )
 
         app.state.app_settings = app_settings
         app.state.db = db
         app.state.ai = ai
         app.state.telegram = telegram
         app.state.scheduler = scheduler
+        app.state.control_bot = control_bot
 
         try:
             await telegram.connect()
         except Exception as exc:
             logger.error("Initial Telegram connection failed: %s", exc)
+
+        try:
+            await control_bot.start()
+        except Exception as exc:
+            logger.error("Control Bot startup failed: %s", exc)
 
         # Ensure safe state on startup if prerequisites are missing
         current = await db.get_settings()
@@ -89,6 +107,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             await scheduler.stop_background_loop()
+            await control_bot.stop()
             await telegram.disconnect()
             await db.close()
             logger.info("Application shut down cleanly.")

@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     telegram_session_name: str = Field(
         default="personal_assistant", alias="TELEGRAM_SESSION_NAME"
     )
+    telegram_session_string: str = Field(default="", alias="TELEGRAM_SESSION_STRING")
+
+    # Telegram Control Bot settings (controls your personal account via @BotFather bot)
+    telegram_bot_token: str = Field(default="", alias="TELEGRAM_BOT_TOKEN")
+    bot_admin_user_id: int | None = Field(default=None, alias="BOT_ADMIN_USER_ID")
 
     # Google Gemini API settings
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
@@ -44,7 +49,7 @@ class Settings(BaseSettings):
     log_dir: Path = Field(default=Path("logs"), alias="LOG_DIR")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
-    @field_validator("telegram_api_id", mode="before")
+    @field_validator("telegram_api_id", "bot_admin_user_id", mode="before")
     @classmethod
     def _empty_int_to_none(cls, value: object) -> object:
         if value is None or (isinstance(value, str) and not value.strip()):
@@ -79,6 +84,10 @@ class Settings(BaseSettings):
     @property
     def telegram_configured(self) -> bool:
         return bool(self.telegram_api_id and self.telegram_api_hash.strip())
+
+    @property
+    def bot_configured(self) -> bool:
+        return bool(self.telegram_configured and self.telegram_bot_token.strip())
 
     @property
     def openai_configured(self) -> bool:

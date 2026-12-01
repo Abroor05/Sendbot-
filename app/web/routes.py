@@ -50,6 +50,7 @@ async def get_status(request: Request) -> dict[str, Any]:
     today_count = await db.get_today_sent_count()
     templates_count = await db.get_template_count()
 
+    control_bot = getattr(request.app.state, "control_bot", None)
     return {
         "telegram": {
             "configured": app_settings.telegram_configured,
@@ -57,6 +58,11 @@ async def get_status(request: Request) -> dict[str, Any]:
             "authorized": telegram.is_authorized,
             "account_label": telegram.account_label,
             "default_phone": app_settings.telegram_phone,
+        },
+        "control_bot": {
+            "configured": bool(control_bot and control_bot.is_configured),
+            "running": bool(control_bot and control_bot.is_running),
+            "username": control_bot.bot_username if control_bot else "",
         },
         "ai": {
             "any_configured": ai.is_configured,

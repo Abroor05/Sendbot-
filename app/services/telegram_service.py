@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from telethon import TelegramClient, events
+from telethon.sessions import StringSession
 from telethon.errors import (
     ChannelPrivateError,
     ChatWriteForbiddenError,
@@ -63,10 +64,12 @@ class TelegramService:
         api_id: int | None,
         api_hash: str,
         session_prefix: Path,
+        session_string: str = "",
     ) -> None:
         self.api_id = api_id
         self.api_hash = api_hash.strip()
         self.session_prefix = session_prefix
+        self.session_string = session_string.strip()
         self.client: TelegramClient | None = None
         self._me: User | None = None
         self._pending_phone: str | None = None
@@ -89,6 +92,10 @@ class TelegramService:
     @property
     def is_authorized(self) -> bool:
         return self._me is not None
+
+    @property
+    def owner_user_id(self) -> int | None:
+        return int(self._me.id) if self._me else None
 
     @property
     def account_label(self) -> str:
@@ -120,8 +127,13 @@ class TelegramService:
         self.session_prefix.parent.mkdir(parents=True, exist_ok=True)
 
         if self.client is None:
+            session_obj: str | StringSession = (
+                StringSession(self.session_string)
+                if self.session_string
+                else str(self.session_prefix)
+            )
             self.client = TelegramClient(
-                str(self.session_prefix),
+                session_obj,
                 self.api_id,
                 self.api_hash,
             )
