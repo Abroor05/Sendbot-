@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS assistant_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     interval_minutes INTEGER NOT NULL DEFAULT 5,
     messages_per_interval INTEGER NOT NULL DEFAULT 1,
-    message_mode TEXT NOT NULL DEFAULT 'templates',
+    message_mode TEXT NOT NULL DEFAULT 'ai',
     ai_provider TEXT NOT NULL DEFAULT 'gemini',
     language TEXT NOT NULL DEFAULT 'uz',
     ai_personality TEXT NOT NULL,
@@ -126,24 +126,12 @@ class Database:
                 language, ai_personality, auto_reply_enabled, reply_cooldown_seconds,
                 max_daily_messages, selected_group_id, selected_group_title,
                 group_authorized, assistant_running, updated_at
-            ) VALUES (1, 5, 1, 'templates', 'gemini', 'uz', ?, 1, 45, 60, NULL, '', 0, 0, ?)
+            ) VALUES (1, 5, 1, 'ai', 'gemini', 'uz', ?, 1, 45, 60, NULL, '', 0, 0, ?)
             """,
             (DEFAULT_PERSONALITY, now),
         )
         await self.conn.commit()
-        await self._seed_default_templates_if_empty()
         logger.info("SQLite database initialized at %s", self.db_path)
-
-    async def _seed_default_templates_if_empty(self) -> None:
-        """Load built-in Uzbek templates on first run if message_templates is empty."""
-        if await self.get_template_count() > 0:
-            return
-        if not DEFAULT_TEMPLATES_FILE.exists():
-            return
-        lines = DEFAULT_TEMPLATES_FILE.read_text(encoding="utf-8").splitlines()
-        added, _ = await self.add_templates(lines)
-        if added:
-            logger.info("Seeded %d default Uzbek sample templates.", added)
 
     async def get_settings(self) -> AssistantSettingsModel:
         """Fetch current assistant settings."""

@@ -251,7 +251,9 @@ class AssistantScheduler:
                     self._last_error = "No AI API key configured in .env."
                     self._last_status = "AI API key missing"
                     return []
-                group_context = self.telegram.get_group_context(settings.selected_group_id)
+                group_context = await self.telegram.fetch_recent_group_messages(
+                    settings.selected_group_id, limit=10
+                )
                 try:
                     messages = await self.ai.generate_scheduled_messages(
                         count=count_to_send,
@@ -384,6 +386,10 @@ class AssistantScheduler:
                 limit=30, group_id=incoming.group_id
             )
             group_context = self.telegram.get_group_context(incoming.group_id)
+            if len(group_context) < 5:
+                group_context = await self.telegram.fetch_recent_group_messages(
+                    incoming.group_id, limit=10
+                )
 
             try:
                 reply_text = await self.ai.generate_auto_reply(

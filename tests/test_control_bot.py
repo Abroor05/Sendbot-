@@ -79,7 +79,7 @@ async def test_control_bot_builds_menu_with_300_templates(tmp_path: Path) -> Non
 
         text, buttons = await bot._build_main_menu()
         assert "My Group" in text
-        assert "Random Namuna (300 ta)" in text
+        assert "AI (GEMINI)" in text
         assert len(buttons) == 3
 
         settings_text, settings_buttons = await bot._build_settings_menu()

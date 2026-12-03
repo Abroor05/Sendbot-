@@ -348,7 +348,7 @@ class AIService:
         recent_block = "\n".join(f"- {m}" for m in recent_messages[:20]) or "(none yet)"
         context_lines = [
             f"{item.get('sender', 'Member')}: {item.get('text', '')}"
-            for item in recent_group_context[-6:]
+            for item in recent_group_context[-10:]
             if item.get("text")
         ]
         context_block = "\n".join(context_lines) or "(no recent group activity)"
@@ -359,12 +359,19 @@ class AIService:
             angle = random.choice(CONVERSATION_ANGLES)
             temperature = min(1.05, 0.85 + attempt * 0.1)
 
-            follow_up_instruction = (
-                f'This is the 2nd short message sent right after: "{follow_up_to}". '
-                "Make it a natural, brief companion thought or question (not repeating the first)."
-                if follow_up_to
-                else f"Theme/angle to lean toward: {angle}."
-            )
+            if follow_up_to:
+                follow_up_instruction = (
+                    f'This is the 2nd short message sent right after: "{follow_up_to}". '
+                    "Make it a natural, brief companion thought or question (not repeating the first)."
+                )
+            elif context_lines:
+                follow_up_instruction = (
+                    "Read the last ~10 messages from the group chat carefully, understand the topic "
+                    "and mood of the conversation, and write a natural, relevant comment or reply "
+                    "that fits right into what they are discussing."
+                )
+            else:
+                follow_up_instruction = f"Theme/angle to lean toward: {angle}."
 
             system_prompt = (
                 "You are acting as a real human user on their personal Telegram account.\n"

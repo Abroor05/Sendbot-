@@ -34,6 +34,9 @@ class FakeTelegram:
         self.verify_group_access = AsyncMock(return_value=(True, "Test Group"))
         self.send_group_message = AsyncMock(return_value=None)
         self.get_group_context = lambda gid: [{"sender": "Ali", "text": "Salom!"}]
+        self.fetch_recent_group_messages = AsyncMock(
+            return_value=[{"sender": "Ali", "text": "Salom!"}]
+        )
 
 
 @pytest.mark.asyncio

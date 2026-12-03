@@ -114,6 +114,53 @@ class TelegramService:
     def get_group_context(self, group_id: int) -> list[dict[str, str]]:
         return list(self._group_contexts.get(group_id, ()))
 
+    async def fetch_recent_group_messages(
+        self, group_id: int, limit: int = 10
+    ) -> list[dict[str, str]]:
+        """Fetch the latest real text messages directly from the Telegram group."""
+        if not self.client or not self.is_authorized:
+            return self.get_group_context(group_id)[-limit:]
+
+        try:
+            entity = await self.client.get_entity(group_id)
+            raw_messages = await self.client.get_messages(entity, limit=max(25, limit * 3))
+        except Exception as exc:
+            logger.warning("Could not fetch recent messages for group %s: %s", group_id, exc)
+            return self.get_group_context(group_id)[-limit:]
+
+        collected: list[dict[str, str]] = []
+        for msg in raw_messages:
+            if getattr(msg, "action", None) is not None:
+                continue
+            text = (getattr(msg, "raw_text", None) or "").strip()
+            if not text:
+                continue
+
+            sender_name = "Member"
+            try:
+                sender = await msg.get_sender()
+                if isinstance(sender, User):
+                    if sender.bot:
+                        continue
+                    sender_name = (
+                        " ".join(p for p in (sender.first_name, sender.last_name) if p).strip()
+                        or sender.username
+                        or "Member"
+                    )
+            except Exception:
+                pass
+
+            collected.append({"sender": sender_name, "text": text[:500]})
+            if len(collected) >= limit:
+                break
+
+        # Return in chronological order (oldest -> newest)
+        collected.reverse()
+        if collected:
+            self._group_contexts[group_id].clear()
+            self._group_contexts[group_id].extend(collected)
+        return collected
+
     async def connect(self) -> None:
         """Connect Telethon client without prompting stdin."""
         if not self.is_configured:

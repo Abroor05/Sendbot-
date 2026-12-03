@@ -221,7 +221,7 @@ async def preview_message(
         )
 
     group_context = (
-        telegram.get_group_context(settings.selected_group_id)
+        await telegram.fetch_recent_group_messages(settings.selected_group_id, limit=10)
         if settings.selected_group_id
         else []
     )

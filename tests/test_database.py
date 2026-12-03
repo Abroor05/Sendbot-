@@ -15,7 +15,7 @@ async def test_database_initialization_and_defaults(tmp_path: Path) -> None:
         settings = await db.get_settings()
         assert settings.interval_minutes == 5
         assert settings.messages_per_interval == 1
-        assert settings.message_mode == "templates"
+        assert settings.message_mode == "ai"
         assert settings.ai_provider == "gemini"
         assert settings.language == "uz"
         assert settings.auto_reply_enabled is True
@@ -98,8 +98,7 @@ async def test_templates_crud(tmp_path: Path) -> None:
     db = Database(tmp_path / "test.db")
     await db.connect()
     try:
-        # Built-in 300 Uzbek templates are seeded automatically on first init
-        assert await db.get_template_count() == 300
+        assert await db.get_template_count() == 0
 
         lines = [f"Salom #{i}" for i in range(1, 301)] + ["Salom #1", "   "]
         added, total = await db.add_templates(lines, replace_existing=True)

@@ -22,7 +22,7 @@ class AssistantSettingsModel(BaseModel):
 
     interval_minutes: int = Field(default=5, ge=1, le=1440)
     messages_per_interval: int = Field(default=1, ge=1, le=2)
-    message_mode: MessageMode = "templates"
+    message_mode: MessageMode = "ai"
     ai_provider: AIProvider = "gemini"
     language: LanguageCode = "uz"
     ai_personality: str = Field(default=DEFAULT_PERSONALITY, min_length=5, max_length=1000)
